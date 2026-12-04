@@ -265,9 +265,9 @@ const TECHS=[
  {id:'artil',n:'Мұнара зеңбірегі',c:'def',a:4,cost:{stone:400,gold:300,know:150},t:50,d:'Мұнара/орталық шабуылы +8',f:m=>m.tdmg+=8},
 ];
 const DIFF={
- easy:{n:'Жеңіл',s:'Ұзақ бейбіт уақыт',gm:1.3,em:.6,peace:600,iv:210,start:{food:500,wood:500,stone:250,gold:200,oil:0,know:0},ages:[0,0,600,1320,2160],goal:8},
- normal:{n:'Орташа',s:'Теңгерімді',gm:1.1,em:1,peace:420,iv:165,start:{food:300,wood:350,stone:150,gold:100,oil:0,know:0},ages:[0,0,450,1020,1680],goal:10},
- hard:{n:'Қиын',s:'Жау тез дамиды',gm:1,em:1.4,peace:280,iv:125,start:{food:200,wood:250,stone:100,gold:50,oil:0,know:0},ages:[0,0,320,760,1300],goal:12}};
+ easy:{n:'Жеңіл',s:'Ұзақ бейбіт уақыт',gm:1.3,em:.6,peace:600,iv:210,start:{food:500,wood:500,stone:250,gold:200,oil:0,know:0},ages:[0,0,600,1320,2160],goal:8,fe:.7,wk:12,atk0:4,ainc:2,bmax:1,ft:2,am:1},
+ normal:{n:'Орташа',s:'Теңгерімді',gm:1.1,em:1,peace:420,iv:165,start:{food:300,wood:350,stone:150,gold:100,oil:0,know:0},ages:[0,0,450,1020,1680],goal:10,fe:.9,wk:18,atk0:6,ainc:3,bmax:2,ft:1.4,am:.85},
+ hard:{n:'Қиын',s:'Жау тез дамиды',gm:1,em:1.4,peace:280,iv:125,start:{food:200,wood:250,stone:100,gold:50,oil:0,know:0},ages:[0,0,320,760,1300],goal:12,fe:1.15,wk:24,atk0:9,ainc:4,bmax:2,ft:1,am:.6}};
 const MODES={conquest:{n:'Жаулап алу',s:'Жау қалаларын қират'},survival:{n:'Қорғаныс',s:'Толқындарға төтеп бер'},peace:{n:'Бейбіт даму',s:'Шабуылсыз құрылыс'}};
 const TEAM=['#8a7a5a','#2f6fd6','#c23b2b','#8e44ad','#d4881c'];
 const FOENAMES=['','','Қызыл орда','Күлгін хандық','Сары тайпа'];
@@ -294,16 +294,14 @@ function newGame(c){
  const tc=addBld('tc',bases[0][0],bases[0][1],1,true);
  for(let i=0;i<5;i++){const p=freeNear(tc,i);addUnit('worker',p[0],p[1],1)}
  {const p=freeNear(tc,6);addUnit('spear',p[0],p[1],1)}
- for(let i=0;i<c.foes;i++){const team=2+i;const f={team,name:FOENAMES[team],age:1,alive:true,waves:0,nextWave:D.peace+i*40,base:bases[1+i]};G.foes.push(f);buildTown(f)}
+ for(let i=0;i<c.foes;i++){const team=2+i;const f={team,name:FOENAMES[team],age:1,alive:true,waves:0,nextWave:D.peace+i*40,base:bases[1+i],res:Object.assign({},D.start),pend:0,think:R()*2,atkSize:D.atk0,launch:0,rb:0};G.foes.push(f);buildTown(f)}
  G.popCap=10;G.popUsed=6;
  genGround();updFog();const cc=P(bases[0][0]+1.5,bases[0][1]+2.5);cam.x=cc[0];cam.y=cc[1];cam.z=1.15;
  thumbCache={};selDirty=true;toastsEl.innerHTML='';
 }
 function buildTown(f){const [bx,by]=f.base;const tc=addBld('tc',bx,by,f.team,true);f.tc=tc;
- const list=['house','house','house','house','infantry','range','tower','tower','farm','mill','house'];
- for(const t of list)placeFoe(f,t);
- for(let i=0;i<6;i++){const p=freeNear(tc,i*2+3);const u=addUnit(i%3===2?'archer':'spear',p[0],p[1],f.team);u.guard=1;u.hx=u.x;u.hy=u.y}
- for(let i=0;i<4;i++){const p=freeNear(tc,i+20);const w=addUnit('worker',p[0],p[1],f.team);w.guard=1;w.hx=w.x;w.hy=w.y}}
+ for(let i=0;i<5;i++){const p=freeNear(tc,i);addUnit('worker',p[0],p[1],f.team)}
+ {const p=freeNear(tc,6);const u=addUnit('spear',p[0],p[1],f.team);u.guard=1;u.hx=u.x;u.hy=u.y}}
 function placeFoe(f,t){const s=BD[t].size,[bx,by]=f.base;for(let k=0;k<300;k++){const a=R()*TAU,r=(t==='tower'?6:3.5)+R()*(t==='tower'?3:5.5);const x=Math.round(bx+1.5+Math.cos(a)*r-s/2),y=Math.round(by+1.5+Math.sin(a)*r-s/2);
  if(canPlaceRaw(t,x,y,1))return addBld(t,x,y,f.team,true)}return null}
 
@@ -445,7 +443,7 @@ function uDmg(u){const D=UD[u.type];return D.dmg+(u.team===1&&D.mil?G.mod.atk:0)
 function uRange(u){const D=UD[u.type];return D.range+(u.team===1&&D.proj&&!D.splash&&!D.air?G.mod.range:0)}
 function uArmor(u){const D=UD[u.type];return (D.armor||0)+(u.team===1&&D.mil?(D.mach?G.mod.marmor:G.mod.armor):0)+u.armB}
 function uSpeed(u){const D=UD[u.type];return D.speed*(u.type==='worker'&&u.team===1?G.mod.wspeed:1)*(D.mach&&u.team===1?G.mod.mspeed:1)*(storm()&&!D.air?.8:1)}
-function gRate(t){return ({food:1.0,wood:.9,stone:.75,gold:.75,oil:.6})[t]*G.mod[t]*DIFF[G.diff].gm*(storm()?.75:1)}
+function gRate(t,team){const b=({food:1.0,wood:.9,stone:.75,gold:.75,oil:.6})[t]*(storm()?.75:1);return team>1?b*DIFF[G.diff].fe:b*G.mod[t]*DIFF[G.diff].gm}
 
 // ===================== PATHFINDING =====================
 const gS=new Float32Array(N*N),came=new Int32Array(N*N),stamp=new Uint32Array(N*N),closed=new Uint32Array(N*N);let curStamp=0;
@@ -559,10 +557,11 @@ function strike(u,e){const D=UD[u.type];const dmg=uDmg(u);
   else if(D.proj==='mg')snd('shot');else snd('bow')}
  else{hurt(e,dmg,u);const ex=e.kind==='bld'?bc(e):[e.x,e.y];addP({type:'spark',x:L(u.x,ex[0],.6),y:L(u.y,ex[1],.6),z:8,life:.25,max:.25,size:3});snd('hit')}}
 function doGather(u,O,dt){
- const cap=G.mod.carry;
+ const cap=u.team===1?G.mod.carry:10;
  if(O.ret){let b=O.drop;if(!b||b.dead||!b.done){b=O.drop=nearestDrop(u,u.carryType);u.path=[];u.pi=0;if(!b){u.order=null;return}}
   if(rectDist(u.x,u.y,b.x,b.y,b.size,b.size)<=.78){if(u.team===1){G.res[u.carryType]+=u.carry;G.stats.gath+=u.carry;flashRes(u.carryType);
    if(u.carry>0)addP({type:'text',x:u.x,y:u.y,z:26,vz:14,life:1.1,max:1.1,txt:'+'+u.carry+' '+RI[u.carryType],col:'#fff2b0'})}
+   else{const f=foeOf(u.team);if(f)f.res[u.carryType]=(f.res[u.carryType]||0)+u.carry}
    u.carry=0;O.ret=0;O.drop=null;u.path=[];u.pi=0;O.f=0}
   else{if(u.pi>=u.path.length){setPath(u,b.x,b.y,b.size,b.size,1);if(!u.path.length){O.f=(O.f||0)+1;if(O.f>5){u.order=null;return}}}follow(u,dt)}
   return}
@@ -570,7 +569,7 @@ function doGather(u,O,dt){
  if(!r||r.dead){r=O.r=nearestRes(O.rt,u.x,u.y,14);u.path=[];u.pi=0;O.f=0;if(!r){if(u.carry>0){O.ret=1;return}u.order=null;return}}
  if(u.carry>=cap||(u.carry>0&&u.carryType!==r.type)){O.ret=1;u.path=[];u.pi=0;return}
  if(rectDist(u.x,u.y,r.x,r.y,1,1)<=.78){u.path=[];u.pi=0;u.working=true;faceTo(u,r.x+.5,r.y+.5);u.carryType=r.type;u.anim+=dt*6;
-  u.work=(u.work||0)+dt*gRate(r.type);
+  u.work=(u.work||0)+dt*gRate(r.type,u.team);
   while(u.work>=1&&u.carry<cap&&!r.dead){u.work-=1;u.carry++;r.amount--;if(r.amount<=0)removeRes(r)}
   if(R()<dt*1.5)addP({type:r.type==='wood'?'chip':'dust',x:r.x+.5+(R()-.5)*.4,y:r.y+.5+(R()-.5)*.4,z:8,vx:(R()-.5)*.6,vy:(R()-.5)*.6,vz:20,life:.6,max:.6,size:1.5,col:{wood:'#c99a62',gold:'#ffd75a',food:'#d6283c',stone:'#cfd4da',oil:'#1a1820'}[r.type]})}
  else{if(u.pi>=u.path.length){O.f=(O.f||0)+1;if(O.f>3){r.unr=G.time;O.r=null;O.f=0;return}setPath(u,r.x,r.y,1,1,1)}follow(u,dt)}}
@@ -597,15 +596,16 @@ function doWork(u,O,dt){const b=O.b;if(!b||b.dead||!b.done||!b.wk.includes(u)){u
  if(d>.15){if(u.pi>=u.path.length){setPath(u,Math.floor(O.sx),Math.floor(O.sy),1,1,0,O.sx,O.sy);if(!u.path.length){u.x=L(u.x,O.sx,.2);u.y=L(u.y,O.sy,.2)}}follow(u,dt);return}
  faceTo(u,bc(b)[0],bc(b)[1]);u.working=true;u.anim+=dt*5;const [rt,rate]=BD[b.type].prod;
  const amt=dt*rate*(rt==='food'?G.mod.food*G.mod.farm:G.mod.know)*DIFF[G.diff].gm*(storm()&&rt==='food'?.75:1);
- if(u.team===1){G.res[rt]+=amt;G.stats.gath+=amt}u.carryType=rt;
+ if(u.team===1){G.res[rt]+=amt;G.stats.gath+=amt}else{const f=foeOf(u.team);if(f)f.res[rt]+=dt*rate*DIFF[G.diff].fe*(storm()&&rt==='food'?.75:1)}u.carryType=rt;
  if(BD[b.type].flat&&R()<dt*.15){O.sx=b.x+.4+R()*1.2;O.sy=b.y+.4+R()*1.2;u.path=[];u.pi=0}}
 function complete(b){b.done=true;b.prog=1;b.hp=Math.max(b.hp,b.maxHp*.95);if(b.team===1)G.stats.built++;
  if(b.team===1&&!BD[b.type].wall){toast(`✔ ${BD[b.type].n} салынды`,'good',()=>centerOn(bc(b)));snd('done')}
  for(let k=0;k<(b.size*5);k++)addP({type:'dust',x:b.x+R()*b.size,y:b.y+R()*b.size,z:2,vz:12,life:.9,max:.9,size:4,col:'#e9e2d4'})}
 function aiEnemy(u,dt){u.ai=(u.ai||R())-dt;const O=u.order;
- if(u.guard){if(u.type==='worker'){if(!O&&u.ai<=0){u.ai=4+R()*4;orderMove([u],u.hx+(R()-.5)*5,u.hy+(R()-.5)*5)}return}
+ if(u.type==='worker')return;
+ if(u.guard){
   if(u.ai<=0){u.ai=.6;const e=nearestHostile(u,6.5);if(e&&(!O||O.t!=='atk'))u.order={t:'atk',e,rp:0}}
-  if(u.order&&u.order.t==='atk'&&Math.hypot(u.x-u.hx,u.y-u.hy)>10){u.order={t:'move'};setPath(u,Math.floor(u.hx),Math.floor(u.hy),1,1,0)}return}
+  if(u.order&&u.order.t==='atk'&&Math.hypot(u.x-u.hx,u.y-u.hy)>16){u.order={t:'move'};setPath(u,Math.floor(u.hx),Math.floor(u.hy),1,1,0)}return}
  if(u.ai<=0){u.ai=1+R()*.5;const e=nearestHostile(u,7);
   if(e){if(!O||O.t!=='atk'||(O.e.kind==='bld'&&e.kind==='unit'))u.order={t:'atk',e,rp:0}}
   else if(!O){let best=null,bd=1e9;for(const b of G.blds){if(b.team!==1||b.dead)continue;if(!isAir(u)&&BD[b.type].wall)continue;const d=Math.hypot(bc(b)[0]-u.x,bc(b)[1]-u.y)-(b.type==='tc'?10:0);if(d<bd){bd=d;best=b}}if(best)u.order={t:'atk',e:best,rp:0}}}}
@@ -618,7 +618,8 @@ function hurt(t,dmg,src){if(t.dead||t.kind==='res')return;
  if(t.hp<=0){kill(t,src);return}
  if(t.kind==='unit'&&src&&!src.dead&&src.kind==='unit'&&canHit(t,src)){
   if(t.team===1){if(isMil(t)&&(!t.order||t.order.t!=='atk'))t.order={t:'atk',e:src,rp:0,auto:1,hx:t.x,hy:t.y}}
-  else if(t.team>1&&(!t.order||t.order.t!=='atk'||t.order.e.kind==='bld'))t.order={t:'atk',e:src,rp:0}}}
+  else if(t.team>1&&t.type!=='worker'&&(!t.order||t.order.t!=='atk'||t.order.e.kind==='bld'))t.order={t:'atk',e:src,rp:0}}
+ if(t.team>1&&src&&src.kind==='unit'&&src.team===1){const f=foeOf(t.team);if(f)f.alarm={src,t:G.time}}}
 function kill(e,src){e.dead=true;e.hp=0;
  if(e.kind==='unit'){
   if(e.type==='deer'){const x=clamp(Math.floor(e.x),0,N-1),y=clamp(Math.floor(e.y),0,N-1);if(!blocked[y*N+x]){const r=addRes('food',x,y,160);r.carcass=1}snd('die')}
@@ -648,14 +649,14 @@ function updBld(b,dt){const D=BD[b.type];
    if(tg.length){tg.sort((a,c)=>a[0]-c[0]);const m=D.atk.multi||1;for(let k=0;k<Math.min(m,tg.length);k++){const e=tg[k][1];const ht=b.type==='tower'?50:b.type==='aa'?14:30;b.aim=Math.atan2(e.y-c[1]+e.x-c[0],(e.x-c[0])-(e.y-c[1]));
      G.proj.push({type:D.atk.airOnly?'flak':'arrow',sx:c[0],sy:c[1],sz:ht,tgt:e,t:0,dur:Math.max(.15,tg[k][0]/(D.atk.airOnly?18:11)),dmg:D.atk.dmg+(own&&!D.atk.airOnly?G.mod.tdmg:0),src:b,team:b.team,splash:0})}b.cd=D.atk.rate;snd(D.atk.airOnly?'shot':'bow')}else b.cd=.3}}
  b.wk=b.wk.filter(u=>!u.dead&&u.order&&u.order.b===b);
- if(D.passive&&b.team===1)G.res.know+=D.passive*G.mod.know*dt;
+ if(D.passive){if(b.team===1)G.res.know+=D.passive*G.mod.know*dt;else{const f=foeOf(b.team);if(f)f.res.know+=D.passive*dt}}
  if(b.queue.length){const q=b.queue[0];
   if(q.k==='unit'&&q.p===0&&b.team===1&&G.popUsed>G.popCap){if(!q.warned){q.warned=1;toast('👥 Халық шегі толды — үй салыңыз','bad')}}
   else{q.p+=dt;if(q.p>=q.time){b.queue.shift();finishQ(b,q)}}}
  const ch=chimney(b);if(ch&&R()<dt*1.2)addP({type:'smoke',x:ch[0],y:ch[1],z:ch[2],vx:.15,vy:-.1,vz:10,life:2.5,max:2.5,size:2.5});
  if(b.hp<b.maxHp*.5&&R()<dt*3*(1-b.hp/b.maxHp)){const x=b.x+R()*b.size,y=b.y+R()*b.size;addP({type:'fire',x,y,z:8+R()*12,vz:14,life:.7,max:.7,size:3});if(R()<.5)addP({type:'smoke',x,y,z:16,vz:12,life:2,max:2,size:4})}}
 function finishQ(b,q){
- if(q.k==='unit'){const p=freeNear(b,0,b.rally?[b.rally.x,b.rally.y]:null);const u=addUnit(q.type,p[0],p[1],b.team);if(b.team===1)G.stats.trained++;
+ if(q.k==='unit'){const p=freeNear(b,0,b.rally?[b.rally.x,b.rally.y]:null);const u=addUnit(q.type,p[0],p[1],b.team);if(b.team===1)G.stats.trained++;else if(isMil(u))foeRally(u);
   if(b.rally){if(b.rally.r&&!b.rally.r.dead&&u.type==='worker')orderGather(u,b.rally.r);else if(b.rally.b&&!b.rally.b.dead&&u.type==='worker'&&BD[b.rally.b.type].slots)orderWork(u,b.rally.b);else orderMove([u],b.rally.x,b.rally.y)}
   snd('train')}
  else if(q.k==='age'){G.age=q.n;G.agePend=false;thumbCache={};toast(`🏛 Жаңа дәуір: ${AGES[q.n].name}!`,'good');snd('age');selDirty=true;checkWin();
@@ -680,23 +681,96 @@ function events(dt){
  else if(w.state==='warn'){if(w.toast)setToastText(w.toast,`☁ Бұлттар жиналуда — боранға <b>${Math.max(0,Math.ceil(w.t))}</b>с`);if(w.t<=0){w.state='storm';w.t=40;toast('❄ Боран! Жылдамдық пен өнім 25% төмен','bad');snd('wind')}}
  else if(w.state==='storm'&&w.t<=0){w.state='clear';w.t=170+R()*80;toast('☀ Боран басылды','good')}
  const D=DIFF[G.diff];
- for(const f of G.foes){if(!f.alive)continue;
-  if(f.age<4&&G.time>=D.ages[f.age+1]){f.age++;toast(`🏛 ${f.name}: ${AGES[f.age].name}`,'');const add={2:['stable','tower','house'],3:['siege','tower','house'],4:['tankf','aa','house']}[f.age];for(const t of add)placeFoe(f,t)}
-  if(G.cfg.mode==='peace')continue;
-  if(G.cfg.mode==='survival'&&G.wave>=D.goal)continue;
-  const tw=f.nextWave-G.time;
-  if(tw<=30&&!f.warn){f.warn=true;f.toast=toast(`⚔ ${f.name} жорыққа дайындалуда: <b>30</b>с`,'bad',()=>centerOn([f.base[0]+1.5,f.base[1]+1.5]),31);snd('horn')}
-  if(f.warn&&f.toast)setToastText(f.toast,`⚔ ${f.name} жорыққа дайындалуда: <b>${Math.max(0,Math.ceil(tw))}</b>с`);
-  if(tw<=0){spawnWave(f);f.nextWave=G.time+D.iv*(0.85+R()*.3)*(0.7+0.3*G.foes.length);f.warn=false}}
+ for(const f of G.foes){if(!f.alive)continue;f.think-=dt;if(f.think<=0){f.think=D.ft;foeThink(f)}}
  if(G.cfg.mode!=='conquest')checkWin();}
-function spawnWave(f){
- f.waves++;G.wave++;const k=f.waves,em=DIFF[G.diff].em,tc=f.tc;if(!tc||tc.dead)return;
- const n=Math.min(34,Math.round((3+k*1.5)*em/(0.6+0.4*G.foes.length)));
- const pool=EPOOL[f.age];const list=[];for(let i=0;i<n;i++)list.push(pool[R()*pool.length|0]);
- if(f.age>=2&&k>=3)list.push('catapult');if(f.age>=3&&k>=4)list.push('cannon');if(f.age>=4){list.push('tank');if(k>=5)list.push('plane')}
- list.forEach((type,i)=>{const p=freeNear(tc,i,[bases[0][0],bases[0][1]]);const u=addUnit(type,p[0],p[1],f.team);u.maxHp=Math.round(u.maxHp*(1+.05*k*em));u.hp=u.maxHp;u.dmgB=Math.floor(k*.35*em);u.armB=k>=8?1:0;u.ai=R()*2});
- toast(`⚔ ${f.name}: ${list.length} жауынгер шабуылға аттанды!`,'bad',()=>centerOn([f.base[0]+1.5,f.base[1]+1.5]));snd('horn')}
-
+// ===================== FOE AI: everything is paid for with gathered resources =====================
+function foeOf(t){return G.foes.find(f=>f.team===t)}
+function fAfford(f,c){for(const k in c)if((f.res[k]||0)<c[k])return false;return true}
+function fPay(f,c){for(const k in c)f.res[k]-=c[k]}
+function fSpot(t,cx,cy,r0,r1){const s=BD[t].size;for(let k=0;k<500;k++){const a=R()*TAU,r=r0+R()*(r1-r0)+k/35;const x=Math.round(cx+Math.cos(a)*r-s/2),y=Math.round(cy+Math.sin(a)*r-s/2);if(canPlaceRaw(t,x,y,k<350?1:0))return [x,y]}return null}
+function foeRally(u){const f=foeOf(u.team);const tc=f&&f.tc;if(!tc||tc.dead)return;const [cx,cy]=bc(tc);const px=bases[0][0]+1.5,py=bases[0][1]+1.5;const d=Math.hypot(px-cx,py-cy)||1;
+ const hx=cx+(px-cx)/d*5+(R()-.5)*4,hy=cy+(py-cy)/d*5+(R()-.5)*4;u.guard=1;u.hx=hx;u.hy=hy;orderMove([u],hx,hy)}
+const FMIX={1:{food:.52,wood:.38,gold:.06,stone:.04,oil:0},2:{food:.44,wood:.28,gold:.2,stone:.08,oil:0},3:{food:.38,wood:.2,gold:.28,stone:.04,oil:.1},4:{food:.34,wood:.16,gold:.3,stone:.04,oil:.16}};
+function foeThink(f){
+ const D=DIFF[G.diff],T=f.team,mode=G.cfg.mode;
+ const blds=G.blds.filter(b=>b.team===T&&!b.dead);const tc=blds.find(b=>b.type==='tc'&&b.done);if(!tc)return;f.tc=tc;
+ const [cx,cy]=bc(tc);
+ const units=G.units.filter(u=>u.team===T&&!u.dead);
+ const workers=units.filter(u=>u.type==='worker'),army=units.filter(u=>isMil(u));
+ let cap=0,used=units.length;for(const b of blds){if(b.done)cap+=BD[b.type].pop||0;for(const q of b.queue)if(q.k==='unit')used++}cap=Math.min(200,cap);
+ const has=t=>blds.some(b=>b.type===t),cnt=t=>blds.filter(b=>b.type===t).length,hasDone=t=>blds.some(b=>b.type===t&&b.done);
+ f.armyN=army.filter(u=>u.guard).length;
+ // ---- age-up: same cost, time and required building as the player ----
+ if(f.pend&&G.time>=f.pend){f.pend=0;f.age++;toast(`🏛 ${f.name}: ${AGES[f.age].name}`,'');if(f.age===3)toast(`🛢️ ${f.name} мұнай өндіре бастайды`,'')}
+ const nextA=f.age<4&&!f.pend?AGES[f.age+1]:null;const tMin=nextA?D.ages[f.age+1]*D.am:0;const reqOk=nextA&&(!nextA.req||hasDone(nextA.req))&&G.time>=tMin;
+ const goal=nextA&&G.time>=tMin-90?(reqOk?nextA.cost:(nextA.req&&!has(nextA.req)&&BD[nextA.req].age<=f.age?BD[nextA.req].cost:(G.time>=tMin-30?nextA.cost:null))):null;
+ const saving=!!(goal&&workers.length>=D.wk*[0,.55,.75,.9][f.age]);
+ if(reqOk&&fAfford(f,nextA.cost)){fPay(f,nextA.cost);f.pend=G.time+nextA.time;toast(`🏛 ${f.name} жаңа дәуірге өтуде…`,'')}
+ const spend=c=>{if(!fAfford(f,c))return false;if(saving)for(const k in c)if(f.res[k]-c[k]<(goal[k]||0))return false;fPay(f,c);return true};
+ // ---- workers from the Town Center ----
+ const tq=tc.queue.filter(q=>q.k==='unit').length,wkT=Math.round(D.wk*[0,.6,.8,1,1][f.age]);
+ if(tq<2&&workers.length+tq<wkT&&used<cap&&fAfford(f,UD.worker.cost)){fPay(f,UD.worker.cost);tc.queue.push({k:'unit',type:'worker',p:0,time:UD.worker.time,cost:UD.worker.cost});used++}
+ // ---- jobs ----
+ const jobs={food:0,wood:0,gold:0,stone:0,oil:0,know:0};
+ for(const u of workers){const O=u.order;if(!O)continue;if(O.t==='gather')jobs[O.rt]++;else if(O.t==='work'&&BD[O.b.type].prod)jobs[BD[O.b.type].prod[0]]++}
+ const studyB=blds.filter(b=>b.done&&BD[b.type].slots&&BD[b.type].prod&&BD[b.type].prod[0]==='know');
+ const studyT=studyB.length?Math.min(studyB.reduce((a,b)=>a+BD[b.type].slots,0),[0,2,3,4,4][f.age]+(nextA&&(nextA.cost.know||0)>f.res.know?1:0)):0;
+ const mix=FMIX[f.age],nG=Math.max(1,workers.length-studyT),tgt={know:studyT};for(const k in mix)tgt[k]=mix[k]*nG;
+ const assign=(u,k)=>{
+  if(k==='know'){const b=studyB.find(b=>b.wk.length<BD[b.type].slots);if(b&&orderWork(u,b)){jobs.know++;return true}return false}
+  if(k==='food'){const r=nearestRes('food',cx,cy,16);if(r){orderGather(u,r);jobs.food++;return true}
+   const fm=blds.find(b=>b.type==='farm'&&b.done&&b.wk.length<1);if(fm&&orderWork(u,fm)){jobs.food++;return true}f.needFarm=1;return false}
+  const r=nearestRes(k,cx,cy,22)||nearestRes(k,cx,cy,34);if(r){orderGather(u,r);jobs[k]++;return true}return false};
+ const jobOrder=()=>Object.keys(tgt).filter(k=>!(k==='oil'&&f.age<3)).sort((a,b)=>(tgt[b]-jobs[b])-(tgt[a]-jobs[a]));const pickJob=()=>jobOrder()[0];
+ for(const u of workers){if(u.order)continue;for(const k of jobOrder())if(assign(u,k))break}
+ f.rb-=1;if(f.rb<=0){f.rb=8;let over=null,ov=1.5;for(const k in tgt){const d=jobs[k]-tgt[k];if(d>ov){ov=d;over=k}}const k2=pickJob();
+  if(over&&k2&&k2!==over&&tgt[k2]-jobs[k2]>1){const u=workers.find(u=>u.order&&((u.order.t==='gather'&&u.order.rt===over)||(u.order.t==='work'&&BD[u.order.b.type].prod&&BD[u.order.b.type].prod[0]===over)));
+   if(u){releaseWork(u);u.order=null;jobs[over]--;if(!assign(u,k2))u.order=null}}}
+ // ---- construction (paid, built by workers) ----
+ const sites=blds.filter(b=>!b.done);
+ for(const sb of sites){const n=workers.filter(u=>u.order&&u.order.t==='build'&&u.order.b===sb).length;if(n<(sb.type==='house'||sb.type==='farm'?1:2)){let bw=null,bd=1e9;for(const u of workers){if(u.order&&u.order.t==='build')continue;const d=Math.hypot(u.x-sb.x,u.y-sb.y);if(d<bd){bd=d;bw=u}}if(bw)orderBuild(bw,sb)}}
+ const placeAt=(t,sp,nb_)=>{const nb=addBld(t,sp[0],sp[1],T,false);let k=0;for(const u of [...workers].sort((a,b)=>Math.hypot(a.x-sp[0],a.y-sp[1])-Math.hypot(b.x-sp[0],b.y-sp[1]))){if(k>=nb_)break;if(u.order&&u.order.t==='build')continue;orderBuild(u,nb);k++}};
+ if(f.needFarm&&!sites.some(b=>b.type==='farm')&&cnt('farm')<10&&fAfford(f,BD.farm.cost)){const sp=fSpot('farm',cx,cy,3.5,8);if(sp){fPay(f,BD.farm.cost);placeAt('farm',sp,1)}f.needFarm=0}
+ if(cap-used<=3&&cap<200&&!sites.some(b=>b.type==='house')&&fAfford(f,BD.house.cost)){const sp=fSpot('house',cx,cy,4,10);if(sp){fPay(f,BD.house.cost);placeAt('house',sp,1)}}
+ if(blds.filter(b=>!b.done&&b.type!=='farm'&&b.type!=='house').length<D.bmax&&workers.length>=3){
+  const gath=t=>workers.filter(u=>u.order&&u.order.t==='gather'&&u.order.rt===t);
+  const dropFor=(t,ty)=>{const g=gath(ty);if(g.length<2||has(t)&&cnt(t)>=3)return null;const r=g[0].order.r;if(!r||r.dead)return null;
+   if(Math.hypot(r.x-cx,r.y-cy)<7)return null;if(blds.some(b=>BD[b.type].drop&&BD[b.type].drop.includes(ty)&&Math.hypot(bc(b)[0]-r.x,bc(b)[1]-r.y)<7))return null;return [r.x+.5,r.y+.5]};
+  const C=[];
+  for(const [t,ty] of [['lumber','wood'],['mine','gold'],['mine','stone'],['mine','oil'],['mill','food']]){const p=dropFor(t,ty);if(p)C.push([t,p,1])}
+  if(workers.length>=7&&!has('library'))C.push(['library',null,1]);
+  if(workers.length>=8&&!has('infantry'))C.push(['infantry',null,0]);
+  if(f.age>=2&&!has('university'))C.push(['university',null,1]);
+  if(workers.length>=11&&!has('range'))C.push(['range',null,0]);
+  if(f.age>=2&&!has('stable'))C.push(['stable',null,0]);
+  if(f.age>=2&&cnt('tower')<2)C.push(['tower',null,0]);
+  if(f.age>=2&&workers.length>=14&&!has('siege'))C.push(['siege',null,0]);
+  if(f.age>=3&&cnt('tower')<4)C.push(['tower',null,0]);
+  if(f.age>=3&&cnt('infantry')<2&&workers.length>=D.wk*.9)C.push(['infantry',null,0]);
+  if(f.age>=4&&!has('tankf'))C.push(['tankf',null,0]);
+  if(f.age>=4&&!has('aa'))C.push(['aa',null,0]);
+  for(const [t,p,ess] of C){if(BD[t].age>f.age)continue;const c=BD[t].cost;if(!(ess?fAfford(f,c):spend(c)))continue;if(ess)fPay(f,c);else{/*spend already paid*/}
+   const sp=p?fSpot(t,p[0],p[1],1.5,4):t==='tower'?fSpot(t,cx,cy,4.5,7.5):fSpot(t,cx,cy,BD[t].size/2+3,9);
+   if(!sp){for(const k in c)f.res[k]+=c[k];continue}
+   placeAt(t,sp,2);
+   break}}
+ // ---- army (paid per unit, respects population) ----
+ const underAtk=f.alarm&&G.time-f.alarm.t<20;const armyMax=mode==='peace'?6:f.atkSize+4;
+ if(workers.length>=wkT*.75||underAtk)
+ for(const b of blds){if(used>=cap||army.length>=armyMax)break;if(!b.done||b.type==='tc'||!BD[b.type].trains||b.queue.length)continue;
+  const opts=BD[b.type].trains.filter(t=>UD[t].age<=f.age).sort((a,c)=>UD[c].age-UD[a].age).slice(0,2);if(R()<.4)opts.reverse();
+  for(const t of opts){if(spend(UD[t].cost)){b.queue.push({k:'unit',type:t,p:0,time:UD[t].time,cost:UD[t].cost});used++;break}}}
+ // ---- defend the base ----
+ if(f.alarm&&G.time-f.alarm.t<6&&!f.alarm.src.dead&&Math.hypot(f.alarm.src.x-cx,f.alarm.src.y-cy)<18)for(const u of army)if(u.guard&&(!u.order||u.order.t!=='atk'))u.order={t:'atk',e:f.alarm.src,rp:0};
+ // ---- attack when the army is ready ----
+ if(mode==='peace'||(mode==='survival'&&G.wave>=D.goal))return;
+ const guards=army.filter(u=>u.guard);
+ if(!f.launch&&G.time>=f.nextWave&&guards.length>=f.atkSize){f.launch=G.time+30;f.toast=toast(`⚔ ${f.name} жорыққа дайындалуда: <b>30</b>с`,'bad',()=>centerOn([f.base[0]+1.5,f.base[1]+1.5]),31);snd('horn')}
+ if(f.launch){if(f.toast)setToastText(f.toast,`⚔ ${f.name} жорыққа дайындалуда: <b>${Math.max(0,Math.ceil(f.launch-G.time))}</b>с`);
+  if(G.time>=f.launch){f.launch=0;const go=guards.slice(0,f.atkSize);
+   for(const u of go){u.guard=0;u.order=null;u.path=[];u.pi=0;u.ai=R()*2}
+   f.waves++;G.wave++;f.nextWave=G.time+D.iv;f.atkSize=Math.min(40,f.atkSize+D.ainc);
+   toast(`⚔ ${f.name}: ${go.length} жауынгер шабуылға аттанды!`,'bad',()=>centerOn([f.base[0]+1.5,f.base[1]+1.5]));snd('horn')}}}
 // ===================== FOG =====================
 function updFog(){vis.fill(0);const st=storm()?2:0;
  const mark=(cx,cy,r)=>{r=Math.max(2.5,r);const x0=Math.max(0,Math.floor(cx-r)),x1=Math.min(N-1,Math.ceil(cx+r)),y0=Math.max(0,Math.floor(cy-r)),y1=Math.min(N-1,Math.ceil(cy+r));const r2=r*r;
@@ -1216,7 +1290,9 @@ function uiTick(){if(!G)return;
  else{const alive=G.foes.filter(f=>f.alive);const nw=alive.length?Math.min(...alive.map(f=>f.nextWave)):0;const left=Math.max(0,nw-G.time);const fmt=s=>(s/60|0)+':'+String(s%60|0).padStart(2,'0');
   if(G.time<DIFF[G.diff].peace){ti.textContent='🕊 Бейбіт уақыт '+fmt(left);ti.className='peace'}
   else if(m==='survival'&&G.wave>=DIFF[G.diff].goal){ti.textContent=`🌊 ${G.wave}/${DIFF[G.diff].goal} · соңғы толқын!`;ti.className='warn'}
-  else{ti.textContent=(m==='survival'?`🌊 ${G.wave}/${DIFF[G.diff].goal} · `:`🏰 ${alive.length} жау · `)+'⚔ '+fmt(left);ti.className=left<30?'warn':''}}
+  else{const pre=m==='survival'?`🌊 ${G.wave}/${DIFF[G.diff].goal} · `:`🏰 ${alive.length} жау · `;const ls=alive.filter(f=>f.launch).map(f=>f.launch-G.time);
+   if(ls.length){ti.textContent=pre+'⚔ шабуыл '+fmt(Math.max(0,Math.min(...ls)));ti.className='warn'}
+   else{const ar=Math.max(0,...alive.map(f=>f.armyN||0));ti.textContent=pre+'⚔ жау әскер жинауда ('+ar+')';ti.className=''}}}
  const idle=G.units.filter(u=>u.team===1&&u.type==='worker'&&!u.order).length;const ic=$('idlec');ic.textContent=idle;ic.classList.toggle('hidden',!idle);
  const ac=$('armyc');ac.textContent=army+mach;ac.classList.toggle('hidden',!(army+mach));
  document.querySelectorAll('[data-g]').forEach(b=>{const g=G.groups[+b.dataset.g].filter(e=>!e.dead);G.groups[+b.dataset.g]=g;const s=b.querySelector('.bd');s.textContent=g.length;s.classList.toggle('hidden',!g.length)});
